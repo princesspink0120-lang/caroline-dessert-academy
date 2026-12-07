@@ -261,15 +261,15 @@ a{text-decoration:none}
 /* ===== GAME WORLD ===== */
 #home{overflow:hidden;padding:0}
 .world{position:absolute;left:0;right:0;top:calc(54px + var(--safe-t));bottom:0;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;--h:600px}
-.world .layer{position:absolute;top:0;left:0;height:100%;will-change:transform}
+.world .layer{position:absolute;top:0;left:0;height:100%;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .world .mid{width:calc(var(--h)*2.317)}
-.panel{position:absolute;top:0;height:91%;overflow:hidden}
+.panel{position:absolute;top:0;height:91%;overflow:hidden;transform:translateZ(0);contain:layout paint}
 .panel svg,.panel>img{display:block;width:100%;height:100%;object-fit:cover}
 .pe{left:0;width:calc(var(--h)*.62)}
 #pShop{left:calc(var(--h)*.62);width:calc(var(--h)*.465)}
 #pGallery{left:calc(var(--h)*1.085);width:calc(var(--h)*.612)}
 #pTea{left:calc(var(--h)*1.697);width:calc(var(--h)*.62)}
-.pp>img:first-child{filter:saturate(1.05)}
+
 .lampglow{position:absolute;left:0;top:0;width:60%;height:40%;background:radial-gradient(circle at 20% 22%,#ffe2a6aa,transparent 55%);opacity:.5;transition:opacity .6s;pointer-events:none;mix-blend-mode:screen}
 .world.lights .lampglow{opacity:1}.world.lights .pp>img:first-child{filter:brightness(1.12) saturate(1.1)}
 .macpeek{position:absolute;left:62%;top:43%;width:20%;transform:translateY(40%) scale(.5);opacity:0;transition:transform .9s cubic-bezier(.3,1.6,.5,1),opacity .4s;filter:drop-shadow(0 4px 6px #0006)}
@@ -285,7 +285,8 @@ a{text-decoration:none}
 .bub .tip{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%) translateY(6px);opacity:0;white-space:nowrap;font:400 18px/1.2 var(--script);color:#c4627f;background:linear-gradient(#fffcf6,#f6e3cf);border:1px solid var(--gold);padding:1px 12px 2px;clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);transition:.3s;pointer-events:none}
 .bub.near .tip{opacity:1;transform:translateX(-50%)}
 .bub .excl{position:absolute;left:50%;top:-30px;transform:translateX(-50%) scale(0);font:700 18px var(--sans);color:#fff;background:#e47f9c;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 2px #fff;transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
-.avatar{position:absolute;bottom:3.5%;left:0;height:27%;aspect-ratio:477/797;transform:translateX(-50%);z-index:5;pointer-events:auto}
+.avatar{position:absolute;bottom:3.5%;left:0;height:27%;aspect-ratio:477/797;transform:translate3d(var(--ax,0px),0,0) translateX(-50%);z-index:5;pointer-events:auto;will-change:transform}
+.avatar.walking .rig *{animation-play-state:paused}
 .avatar .shadow{position:absolute;left:12%;right:12%;bottom:-2%;height:7%;border-radius:50%;background:radial-gradient(#0006,transparent 70%)}
 .avatar .side{position:absolute;bottom:0;left:50%;height:100%;transform:translateX(-50%);opacity:0;pointer-events:none}
 .avatar.walking .side{opacity:1;animation:hopwalk .42s ease-in-out infinite}
@@ -997,13 +998,14 @@ HS.forEach(h=>{const b=document.createElement('button');b.className='bub';b.data
 function layout(){Hh=world.clientHeight;world.style.setProperty('--h',Hh+'px');mid.style.setProperty('--x1',(.62*Hh)+'px');mid.style.setProperty('--x2',(1.085*Hh)+'px');mid.style.setProperty('--x3',(1.697*Hh)+'px');
   HS.forEach(h=>{h.el.style.left=(h.x*Hh)+'px';h.el.style.top=(h.y*Hh*.91)+'px'});if(!started){ax=.18*Hh}place()}
 function refresh(){HS.forEach(h=>{const hid=h.hidden&&h.hidden();h.el.hidden=!!hid;h.el.classList.toggle('lock',!!(h.lock&&h.lock()))});$('macPeek').classList.toggle('on',state.sweet);near()}
-function place(){const vw=world.clientWidth;ax=clamp(ax,.06*Hh,(WW-.05)*Hh);cam=clamp(ax-vw/2,0,Math.max(0,WW*Hh-vw));mid.style.transform=`translateX(${-cam}px)`;fg.style.transform=`translateX(${-cam*1.35+px*14}px) translateY(${py*6}px)`;av.style.left=ax+'px';
+function place(){const vw=world.clientWidth;ax=clamp(ax,.06*Hh,(WW-.05)*Hh);cam=clamp(ax-vw/2,0,Math.max(0,WW*Hh-vw));mid.style.transform=`translate3d(${(-cam).toFixed(1)}px,0,0)`;fg.style.transform=`translate3d(${(-cam*1.35+px*14).toFixed(1)}px,${(py*6).toFixed(1)}px,0)`;av.style.setProperty('--ax',ax.toFixed(1)+'px');
   const z=ZONES.find(z=>ax/Hh>=z[0]&&ax/Hh<z[1]);if(z&&z[2]!==zoneNow){zoneNow=z[2];const zl=$('zoneLabel');zl.querySelector('.script').textContent=z[2];zl.classList.add('vis');clearTimeout(zl._t);zl._t=setTimeout(()=>zl.classList.remove('vis'),2200)}}
 let px=0,py=0;world.addEventListener('pointermove',e=>{const r=world.getBoundingClientRect();px=(e.clientX-r.left)/r.width-.5;py=(e.clientY-r.top)/r.height-.5;place()},{passive:true});
 let curNear=null;
 function near(){let best=null,bd=1e9;HS.forEach(h=>{if(h.el.hidden)return;const d=Math.abs(h.x*Hh-ax);if(d<bd){bd=d;best=h}});const n=bd<.09*Hh?best:null;
+  const lab=n?(n.lock&&n.lock()?'🔒 '+n.label:n.label):'走走看';if(n===curNear&&lab===near._lab)return;near._lab=lab;
   HS.forEach(h=>{const on=h===n;h.el.classList.toggle('near',on);h.el.querySelector('.excl').style.transform=on?'translateX(-50%) scale(1)':''});
-  if(n!==curNear){curNear=n;if(n)sfx('tick')}const btn=$('actBtn');btn.classList.toggle('ready',!!n);$('actLabel').textContent=n?(n.lock&&n.lock()?'🔒 '+n.label:n.label):'走走看'}
+  if(n!==curNear){curNear=n;if(n)sfx('tick')}const btn=$('actBtn');btn.classList.toggle('ready',!!n);$('actLabel').textContent=lab}
 function act(h,origin){h=h||curNear;if(!h){toast('靠近發光的地方再按 A ✦');return}const r=h.el.getBoundingClientRect();const o=origin||{x:r.left+r.width/2,y:r.top+r.height/2};
   av.classList.add('happy');setTimeout(()=>av.classList.remove('happy'),600);cheer(rig,800);if(h.go)go(h.go,o);else h.run(o)}
 function walkTo(x,h){target=x;pendingAct=h||null;started=true;hideHint()}
@@ -1014,6 +1016,7 @@ function tick(t){const dt=lastTs?Math.min(t-lastTs,50)/1000:0;lastTs=t;
     else if(walking){walking=false;av.classList.remove('walking');near()}}
   requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
+setTimeout(()=>world.querySelectorAll('img').forEach(i=>{i.decoding='sync';i.decode&&i.decode().catch(()=>{})}),300);
 // pads (hold)
 function bindPad(el,d){const on=e=>{e.preventDefault();dir=d;el.classList.add('on');started=true;hideHint();try{el.setPointerCapture(e.pointerId)}catch(_){}},off=()=>{if(dir===d)dir=0;el.classList.remove('on')};el.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,off));el.addEventListener('contextmenu',e=>e.preventDefault())}
 bindPad($('padL'),-1);bindPad($('padR'),1);
