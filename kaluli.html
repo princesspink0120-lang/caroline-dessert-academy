@@ -109,7 +109,7 @@ h3{font-size:13px;letter-spacing:2px;margin:18px 2px 8px;color:#b0335f}
 <div class="acts"><button class="btn act" id="cream">🌸 擦香香</button><button class="btn act" id="card">💌 分享卡</button></div>
 <h3>每日任務</h3>
 <div class="mem" id="tasks"></div>
-<div class="mem soon">💎 購物成長即將開放：之後在官網購物，卡鹿里也會跟著長大、得到會員皇冠。</div>
+<div class="mem soon" id="memx"></div>
 <p class="note">玩法：點蛋 3 下會破殼；點睡著的卡鹿里會叫醒牠；手指在牠身上滑動就是摸摸。<br>晚上 7 點到早上 6 點，房間會變成夜晚。<br>卡鹿里的資料存在你這支手機的瀏覽器裡。</p>
 </div>
 <script>
@@ -133,12 +133,18 @@ function crownSVG(k,years){const [f,st,hi]=CRC[k];const gemC={silver:'#f2a7bd',g
  if(k=='full')g+=[14,30,70,86].map(x=>`<path d="M${x} 10l2 4 4 1-4 2-2 4-2-4-4-2 4-1z" fill="#fff6b0"/>`).join('');
  g+=(years||[]).slice(0,8).map((y,i)=>`<circle cx="${18+i*9.5}" cy="53" r="3.4" fill="${['#e0587a','#7fb6ea','#9b7fd0','#5fb894','#d39a3e','#c4344e','#f6a9bd','#6fcfa7'][i]}" stroke="#fff" stroke-width="1"/>`).join('');
  return `<svg viewBox="0 0 100 64">${g}</svg>`}
+let M=null;try{const q=(location.hash.match(/m=([^&]+)/)||[])[1];
+ if(q=='g')M={g:1};else if(q){const a=q.split('.');if(a[0]=='1'&&a[1])M={h:a[1],s:Math.max(0,+a[2]||0),t:Math.min(4,Math.max(0,+a[3]||0)),r:a[4]||''}}
+ if(q){history.replaceState(null,'',location.pathname+location.search);if(M&&M.h)localStorage.setItem('kaluli-last',JSON.stringify(M));else localStorage.removeItem('kaluli-last')}
+ else M=JSON.parse(localStorage.getItem('kaluli-last')||'null')}catch(e){}
+const KEY=M&&M.h?'kaluli-room-'+M.h:'kaluli-room';
+try{if(KEY!='kaluli-room'&&!localStorage.getItem(KEY)){const g=JSON.parse(localStorage.getItem('kaluli-room')||'null');if(g&&!g.mid)localStorage.setItem(KEY,JSON.stringify(g))}}catch(e){}
 let S={lv:0,ln:3,eye:0,name:'',born:'',love:20,gem:10,day:'',streak:0,life:0,yr:0,tier:0,owned:[],wear:null,yg:{},year:2026,orb:0,cam:0,aur:0,tk:{}};
 let dOff=0;
-try{Object.assign(S,JSON.parse(localStorage.getItem('kaluli-room')||'{}'))}catch(e){}
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 let cracks=0,busy=false,forceNight=null,snd=true;
 const $=id=>document.getElementById(id);
-const save=()=>{try{localStorage.setItem('kaluli-room',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const today=(o=0)=>{const d=new Date(Date.now()+(dOff+o)*864e5);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
 /* sound */
 let AC=null;function tone(f,t=0,d=.12,type='sine',v=.12){if(!snd)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,AC.currentTime+t);g.gain.linearRampToValueAtTime(v,AC.currentTime+t+.01);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t+d);o.connect(g).connect(AC.destination);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+d+.05)}catch(e){}}
@@ -177,11 +183,11 @@ function renderMem(){renderTasks();const T=TIERS[S.tier];const nt=TIERS[S.tier+1
  if(S.cam||S.aur)m+=`<br>最終型態傾向：${S.cam>=S.aur?'🌸 Camellia 型態':'🌌 Aurora 型態'}（美體霜 $${S.cam.toLocaleString()}・睡美襪 $${S.aur.toLocaleString()}）`;
  $('mem').innerHTML=m;
  $('crowns').innerHTML=S.owned.length?S.owned.map(k=>{const ti=TIERS.findIndex(t=>t[1]==k);return `<button class="chipc ${S.wear==k?'on':''} ${ti>S.tier?'dim':''}" data-c="${k}">${crownSVG(k,S.yg[k])}${TIERS[ti][0]}皇冠${(S.yg[k]||[]).length?`<span>${S.yg[k].join('・')}</span>`:''}</button>`}).join(''):'<span class="note">升到銀卡（年度消費 $5,000）就會得到第一頂皇冠</span>';
- const o=$('orbw');o.innerHTML=S.orb?`<div class="orbtip">成長能量 +$${S.orb.toLocaleString()}・鑑賞期後吸收<br>（試玩：點能量球立即吸收）</div><div class="orb" id="orb">✦</div>`:'';if(S.orb)$('orb').onclick=absorb}
+ const o=$('orbw');o.innerHTML=S.orb?`<div class="orbtip">成長能量 +$${S.orb.toLocaleString()}${S.lv<2?'<br>叫醒卡鹿里就會吸收':''}</div><div class="orb" id="orb">✦</div>`:'';if(S.orb)$('orb').onclick=absorb}
 function buy(n,type){if(S.lv<2){toast('先讓卡鹿里破殼、醒來吧 🥚');return}S.orb+=n;if(type=='c')S.cam+=n;if(type=='a')S.aur+=n;SFX.coin();render();toast('訂單成立！成長能量會在鑑賞期後吸收 ✦')}
 async function absorb(){if(busy||!S.orb)return;const o=$('orb');o.classList.add('fly');SFX.cream();await new Promise(r=>setTimeout(r,850));
  const n=S.orb;S.orb=0;S.life+=n;S.yr+=n;S.gem+=Math.floor(n/100);let msgs=[];
- while(TIERS[S.tier+1]&&S.yr>=TIERS[S.tier+1][2]){S.tier++;const k=TIERS[S.tier][1];if(!S.owned.includes(k))S.owned.push(k);S.wear=k;msgs.push(`👑 升級${TIERS[S.tier][0]}！得到${TIERS[S.tier][0]}皇冠`)}
+ while(!S.mid&&TIERS[S.tier+1]&&S.yr>=TIERS[S.tier+1][2]){S.tier++;const k=TIERS[S.tier][1];if(!S.owned.includes(k))S.owned.push(k);S.wear=k;msgs.push(`👑 升級${TIERS[S.tier][0]}！得到${TIERS[S.tier][0]}皇冠`)}
  let tgt=S.lv;GROW.forEach(([st,th])=>{if(S.life>=th)tgt=Math.max(tgt,st)});
  if(tgt>=7){msgs.push('✦ 達到最終型態門檻！（最終型態圖生成中）');tgt=6}
  render();burst(10);
@@ -250,13 +256,23 @@ $('crowns').onclick=e=>{const b=e.target.closest('[data-c]');if(b){S.wear=S.wear
 $('modal').onclick=e=>{if(e.target.id=='modal')$('modal').classList.remove('on')};
 $('stage').onclick=()=>{if(busy||rub)return;const p=$('pet');SFX.tap();
  if(S.lv==0){cracks++;SFX.crack();if(cracks>=3){grow(1,'🥚 破殼了！卡鹿里在睡覺');setTimeout(nameModal,900);return}render();p.classList.add('wob');burst(5,55);setTimeout(()=>p.classList.remove('wob'),500);return}
- if(S.lv==1){grow(2,`${S.name||'卡鹿里'}醒來了 ♡`);return}
+ if(S.lv==1){grow(2,`${S.name||'卡鹿里'}醒來了 ♡`).then(()=>{if(S.orb)setTimeout(absorb,1200)});return}
  if(strokes>3)return;
  
  p.classList.remove('hop');void p.offsetWidth;p.classList.add('hop');burst(6,45);bubble(MOODS[Math.floor(Math.random()*MOODS.length)]);setTimeout(()=>p.classList.remove('hop'),900)};
-let _fresh=true;try{_fresh=!localStorage.getItem('kaluli-room')}catch(e){}
+let _fresh=true;try{_fresh=!localStorage.getItem(KEY)}catch(e){}
 if(_fresh){S.ln=Math.floor(Math.random()*4);S.eye=Math.floor(Math.random()*EYE.length);S.lv=0;S.streak=0;S.day=''}
-login();
+function renderMemx(){const el=$('memx');if(!el)return;
+ if(S.mid){const life=S.life+S.orb,ng=GROW.find(g=>life<g[1]);
+  el.innerHTML=`✦ 已連結官網會員${S.tier?'・'+TIERS[S.tier][0]+'會員':''}<br>累積消費 <b>$${life.toLocaleString()}</b>　${ng?`下一次成長：累積 $${ng[1].toLocaleString()}${ng[1]==1?'（第一筆訂單）':''}`:'已達最終型態門檻 ✦'}<div class="note" style="margin-top:4px">新的訂單會在你下次從官網進入房間時同步。</div>`}
+ else el.innerHTML=`💎 登入官網會員，再從官網選單點「卡鹿里的房間」進來，卡鹿里就會依照你的累積消費長大、得到會員皇冠。<a class="btn" href="https://www.ariels-secret.com/users/sign_in" target="_top" style="display:inline-block;margin-top:8px;text-decoration:none">登入會員</a>`}
+const _rm=renderMem;renderMem=function(){_rm();renderMemx()};
+function memberSync(){if(!(M&&M.h))return;const first=!S.mid;S.mid=M.h;
+ if(M.t>0){const k=TIERS[M.t][1];if(!S.owned.includes(k)){S.owned.push(k);S.wear=k;setTimeout(()=>{toast(`👑 你是${TIERS[M.t][0]}會員，得到${TIERS[M.t][0]}皇冠！`);burst(16,30,['👑','✦'])},first?3200:1800)}}
+ S.tier=M.t;const d=M.s-(S.synced||0);if(d>0){S.synced=M.s;S.orb+=d}
+ save();render();if(first)setTimeout(()=>toast('✦ 已連結官網會員'),1600);
+ if(S.orb&&S.lv>=2)setTimeout(absorb,first?4800:2400)}
+login();memberSync();
 dayNight();render();
 }
 </script>
